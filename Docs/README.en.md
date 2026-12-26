@@ -17,7 +17,9 @@ Keep the menu bar visible while coding and let it disappear during movies. BarPi
 2. Choose **Show**, **Auto-hide** or **System**. System deletes the per-app override.
 3. Save your work, quit the changed app with ⌘Q and reopen it in native full screen.
 
-Click the rectangle in the menu bar to reopen BarPin or right-click it to quit. Rules persist when BarPin quits. Search by name or bundle ID and use ⌘R to refresh.
+<img src="Brand.png" width="452" alt="BarPin and the pin symbol on light and dark menu bars">
+
+Click the pin in the menu bar to reopen BarPin or right-click it to quit. Rules persist when BarPin quits. Search by name or bundle ID and use ⌘R to refresh.
 
 Press ⌘F to focus search. The monochrome design follows system appearance. Builds using the macOS 26 SDK or later use native Liquid Glass for search and tools on macOS 26 and later. Earlier systems use standard materials.
 

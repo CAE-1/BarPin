@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "menubar.rectangle", accessibilityDescription: "BarPin")
+            button.image = BarPinMark.menuIcon()
             button.toolTip = "BarPin"
             button.target = self
             button.action = #selector(toggle)

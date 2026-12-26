@@ -9,7 +9,8 @@ cp Resources/Info.plist "$app/Contents/"
 cp LICENSE "$app/Contents/Resources/LICENSE"
 cp "$bin/BarPin" "$app/Contents/MacOS/"
 strip -S "$app/Contents/MacOS/BarPin"
-swift Scripts/Icon.swift .build/BarPin.iconset
+swiftc -parse-as-library Sources/BarPin/BarPinMark.swift Scripts/Icon.swift -o .build/RenderIcon
+.build/RenderIcon .build/BarPin.iconset
 iconutil -c icns .build/BarPin.iconset -o "$app/Contents/Resources/BarPin.icns"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
