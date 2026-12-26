@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 import BarPinCore
 
@@ -33,6 +34,8 @@ final class Model: ObservableObject {
     @Published var global = Rule.hide
     @Published var search = ""
     @Published var error: String?
+    @Published var showingSettings = false
+    @Published private(set) var loginStatus: SMAppService.Status = .notRegistered
     @Published var running: [URL] = []
     private let store = Rules()
     private let defaults: UserDefaults
@@ -75,6 +78,27 @@ final class Model: ObservableObject {
                 apps.contains { $0.bundleIdentifier == id.value && ($0.launchDate ?? .distantPast) <= date }
             } ?? false
             return Entry(id: id, name: name, icon: icon, url: url, rule: try? store.read(id), pending: pending)
+        }
+    }
+
+    func openSettings() {
+        loginStatus = SMAppService.mainApp.status
+        showingSettings = true
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        var failure: Error?
+        do {
+            loginStatus = try SMAppService.mainApp.setLaunchAtLogin(enabled)
+        } catch {
+            loginStatus = SMAppService.mainApp.status
+            failure = error
+        }
+        if enabled && loginStatus == .requiresApproval { return }
+        if loginStatus != (enabled ? .enabled : .notRegistered) {
+            error = tr("无法更改开机自启动。", "Could not change Launch at Login. ")
+                + (failure?.localizedDescription ?? tr("请在系统设置的「登录项」中查看 BarPin。",
+                                                       "Check BarPin under Login Items in System Settings."))
         }
     }
 

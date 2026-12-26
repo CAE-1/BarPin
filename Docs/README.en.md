@@ -26,6 +26,12 @@ The panel shows up to six apps at once. Scroll to see more, search by name or bu
 
 Press ⌘F to focus search. The monochrome design follows system appearance. Builds using the macOS 26 SDK or later use native Liquid Glass for search and tools on macOS 26 and later. Earlier systems use standard materials.
 
+### Launch at Login
+
+Move BarPin to Applications, click the pin, then open the gear in the lower-right corner (⌘,). **Launch at Login** is off by default. When enabled, only the menu bar icon appears at login. Click it to open the panel. You can turn this off at any time without affecting your app rules.
+
+The switch reflects the current macOS login item status. If approval is required, choose **Open Login Items…** to allow BarPin in System Settings, or cancel the request in BarPin. Turn off Launch at Login before uninstalling.
+
 ## Build
 
 Use Swift 5.9 or later and a macOS SDK from Xcode or Apple's Command Line Tools. From the repository root, run these commands.
@@ -48,4 +54,4 @@ Removing an app from the list leaves the preference in place. Add it again to ma
 
 ## Development
 
-The preference implementation is in `Sources/BarPinCore`. The menu bar app and views live in `Sources/BarPin`. RuleChecks uses a temporary preference domain to test round trips, idempotence, isolation and unexpected types. Redact personal paths, account details and app lists from bug reports.
+Preferences and login item logic live in `Sources/BarPinCore`. The menu bar app and views live in `Sources/BarPin`. RuleChecks uses a temporary preference domain and a simulated login item to test round trips, idempotence, isolation, unexpected types and approval states. Redact personal paths, account details and app lists from bug reports.

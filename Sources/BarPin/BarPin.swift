@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var choosing = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Only the explicit login item should start BarPin again after logout.
+        NSApp.disableRelaunchOnLogin()
         if let url = Bundle.main.url(forResource: "BarPin", withExtension: "icns"),
            let icon = NSImage(contentsOf: url) {
             NSApp.applicationIconImage = icon
@@ -49,6 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        if event?.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsLogInItem)) != nil { return false }
         if item != nil && !choosing { show() }
         return true
     }
@@ -107,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         item.button?.highlight(false)
+        model.showingSettings = false
         model.search = ""
         model.targeted = false
     }

@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 import BarPinCore
 
 struct MainView: View {
@@ -19,13 +20,17 @@ struct MainView: View {
         let entries = model.filtered
         VStack(spacing: 0) {
             header
-            toolbar
-            if entries.isEmpty {
-                placeholder.frame(height: 144)
+            if model.showingSettings {
+                settings
             } else {
-                appList(entries)
+                toolbar
+                if entries.isEmpty {
+                    placeholder.frame(height: 144)
+                } else {
+                    appList(entries)
+                }
+                footer
             }
-            footer
         }
         .frame(width: 416)
         .background(WindowLight())
@@ -39,10 +44,10 @@ struct MainView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            guard !urls.isEmpty else { return false }
+            guard !model.showingSettings, !urls.isEmpty else { return false }
             model.add(urls)
             return true
-        } isTargeted: { model.targeted = $0 }
+        } isTargeted: { model.targeted = $0 && !model.showingSettings }
         .alert(tr("请检查应用设置", "Check app settings"), isPresented: Binding(
             get: { model.error != nil }, set: { if !$0 { model.error = nil } }
         )) { Button(tr("好", "OK")) { model.error = nil } } message: { Text(model.error ?? "") }
@@ -63,21 +68,33 @@ struct MainView: View {
                 .frame(width: 46, height: 46).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("BarPin").font(.system(size: 21, weight: .bold, design: .rounded))
-                Text(tr("全屏菜单栏", "Full-screen menu bar"))
+                Text(model.showingSettings ? tr("设置", "Settings") : tr("全屏菜单栏", "Full-screen menu bar"))
                     .font(.system(size: 11.5, weight: .medium)).foregroundStyle(.secondary)
             }
             Spacer()
-            Button(action: choose) {
-                HStack(spacing: 5) {
-                    Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
-                    Text(tr("添加应用", "Add apps")).font(.system(size: 12, weight: .semibold))
-                }
-                .padding(.horizontal, 14).frame(height: 31)
-                .foregroundStyle(dark ? .black : .white)
-                .background(InkCapsule()).contentShape(Capsule())
+            if model.showingSettings {
+                Button { model.showingSettings = false } label: {
+                    Label(tr("返回", "Back"), systemImage: "chevron.backward")
+                        .font(.system(size: 12, weight: .medium))
+                        .padding(.horizontal, 13).frame(height: 31).contentShape(Capsule())
+                }.buttonStyle(SpringButton()).barGlass().keyboardShortcut(",")
+            } else {
+                addButton
             }
-            .buttonStyle(SpringButton()).keyboardShortcut("o").help(tr("添加应用", "Add apps") + "  ⌘O")
         }.padding(.leading, 13).padding(.trailing, 17).padding(.top, 13).padding(.bottom, 11)
+    }
+
+    private var addButton: some View {
+        Button(action: choose) {
+            HStack(spacing: 5) {
+                Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
+                Text(tr("添加应用", "Add apps")).font(.system(size: 12, weight: .semibold))
+            }
+            .padding(.horizontal, 14).frame(height: 31)
+            .foregroundStyle(dark ? .black : .white)
+            .background(InkCapsule()).contentShape(Capsule())
+        }
+        .buttonStyle(SpringButton()).keyboardShortcut("o").help(tr("添加应用", "Add apps") + "  ⌘O")
     }
 
     private var toolbar: some View {
@@ -131,9 +148,7 @@ struct MainView: View {
     }
 
     private func appList(_ entries: [Entry]) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        let color = Color(white: dark ? 0.12 : 1)
-        return ScrollView {
+        card(ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(entries) { app in
                     appRow(app)
@@ -145,14 +160,20 @@ struct MainView: View {
                 }
             }
         }
-        .frame(height: CGFloat(min(entries.count, 6)) * Self.rowHeight)
-        .clipShape(shape)
-        .background {
-            shape.fill(color.opacity(opaque || displayContrast == .increased ? 1 : 0.84))
-                .overlay(shape.strokeBorder(.white.opacity(dark ? 0.16 : 0.85), lineWidth: 0.8))
-                .shadow(color: .black.opacity(dark ? 0.16 : 0.06), radius: 4, y: 1)
-        }
-        .padding(.horizontal, 14)
+        .frame(height: CGFloat(min(entries.count, 6)) * Self.rowHeight))
+    }
+
+    private func card<Content: View>(_ content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let color = Color(white: dark ? 0.12 : 1)
+        return content
+            .clipShape(shape)
+            .background {
+                shape.fill(color.opacity(opaque || displayContrast == .increased ? 1 : 0.84))
+                    .overlay(shape.strokeBorder(.white.opacity(dark ? 0.16 : 0.85), lineWidth: 0.8))
+                    .shadow(color: .black.opacity(dark ? 0.16 : 0.06), radius: 4, y: 1)
+            }
+            .padding(.horizontal, 14)
     }
 
     private func appRow(_ app: Entry) -> some View {
@@ -202,16 +223,51 @@ struct MainView: View {
                 Image(systemName: "arrow.clockwise").frame(width: 27, height: 27).contentShape(Circle())
             }.buttonStyle(.plain).barGlass().help(tr("刷新", "Refresh") + "  ⌘R").keyboardShortcut("r")
                 .accessibilityLabel(tr("刷新", "Refresh"))
-            Menu {
-                Text(tr("退出 BarPin 后规则仍会保留", "Rules persist after quitting BarPin"))
-                Divider()
-                Button(tr("关于 BarPin", "About BarPin")) { NSApp.orderFrontStandardAboutPanel(nil) }
-                Button(tr("退出 BarPin", "Quit BarPin")) { NSApp.terminate(nil) }.keyboardShortcut("q")
-            } label: {
+            Button { searching = false; model.openSettings() } label: {
                 Image(systemName: "gearshape").font(.system(size: 13))
-            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .frame(width: 27, height: 27).contentShape(Circle()).barGlass()
-                .accessibilityLabel(tr("设置", "Settings"))
+                    .frame(width: 27, height: 27).contentShape(Circle())
+            }.buttonStyle(.plain).barGlass().keyboardShortcut(",")
+                .accessibilityLabel(tr("设置", "Settings")).help(tr("设置", "Settings") + "  ⌘,")
         }.font(.system(size: 11.5)).padding(.horizontal, 18).frame(height: 49)
+    }
+
+    private var settings: some View {
+        let approval = model.loginStatus == .requiresApproval
+        return VStack(spacing: 0) {
+            card(VStack(spacing: 12) {
+                HStack(spacing: 11) {
+                    Image(systemName: "power").font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(dark ? .black : .white)
+                        .frame(width: 32, height: 32).background(InkCapsule()).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(tr("开机自启动", "Launch at Login")).font(.system(size: 13, weight: .semibold))
+                        Text(approval ? tr("请在系统设置中允许 BarPin 登录时启动。", "Allow BarPin in System Settings.")
+                                      : tr("登录 Mac 后仅显示菜单栏图标", "Show only the menu bar icon after login."))
+                            .font(.system(size: 11.5)).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle(tr("开机自启动", "Launch at Login"), isOn: Binding(
+                        get: { model.loginStatus == .enabled }, set: model.setLaunchAtLogin
+                    )).labelsHidden().toggleStyle(.switch).disabled(approval)
+                }
+                if approval {
+                    Divider()
+                    HStack {
+                        Button(tr("取消请求", "Cancel Request")) { model.setLaunchAtLogin(false) }
+                        Spacer()
+                        Button(tr("打开登录项设置…", "Open Login Items…")) {
+                            SMAppService.openSystemSettingsLoginItems()
+                        }
+                    }.controlSize(.small)
+                }
+            }.padding(15))
+            HStack(spacing: 10) {
+                Text(tr("退出后仍保留应用规则", "Rules persist after quitting")).foregroundStyle(.secondary)
+                Spacer()
+                Button(tr("关于 BarPin", "About BarPin")) { NSApp.orderFrontStandardAboutPanel(nil) }
+                Divider().frame(height: 11)
+                Button(tr("退出 BarPin", "Quit BarPin")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+            }.buttonStyle(.plain).font(.system(size: 11.5)).padding(.horizontal, 19).frame(height: 46)
+        }
     }
 }
