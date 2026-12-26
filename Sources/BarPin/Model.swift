@@ -17,7 +17,7 @@ extension Rule {
     }
 }
 
-struct Entry: Identifiable {
+struct Entry: Identifiable, Equatable {
     let id: ApplicationID
     let name: String
     let icon: NSImage
@@ -60,25 +60,36 @@ final class Model: ObservableObject {
         }
     }
 
-    func refresh() {
-        global = store.globalRule
+    func refresh(reloadIcons: Bool = false) {
+        let systemRule = store.globalRule
+        if global != systemRule { global = systemRule }
         let apps = workspace.runningApplications
         var seen = Set<ApplicationID>()
-        running = apps.compactMap { app -> URL? in
+        let available = apps.compactMap { app -> URL? in
             guard app.activationPolicy == .regular, let url = app.bundleURL,
                   let key = app.bundleIdentifier, let id = try? ApplicationID(key),
                   !ids.contains(id), seen.insert(id).inserted else { return nil }
             return url
         }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-        entries = ids.map { id in
+        if running != available { running = available }
+
+        // Reuse unchanged icons and avoid rebuilding SwiftUI rows on every click.
+        let previous = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+        let updated = ids.map { id in
             let url = workspace.urlForApplication(withBundleIdentifier: id.value)
-            let icon = url.map { workspace.icon(forFile: $0.path) } ?? workspace.icon(for: .applicationBundle)
+            let icon: NSImage
+            if !reloadIcons, let entry = previous[id], entry.url == url {
+                icon = entry.icon
+            } else {
+                icon = url.map { workspace.icon(forFile: $0.path) } ?? workspace.icon(for: .applicationBundle)
+            }
             let name = url.map { $0.deletingPathExtension().lastPathComponent } ?? id.value
             let pending = changes[id.value].map { date in
                 apps.contains { $0.bundleIdentifier == id.value && ($0.launchDate ?? .distantPast) <= date }
             } ?? false
             return Entry(id: id, name: name, icon: icon, url: url, rule: try? store.read(id), pending: pending)
         }
+        if updated != entries { entries = updated }
     }
 
     func openSettings() {

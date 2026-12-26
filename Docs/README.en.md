@@ -20,7 +20,9 @@ Keep the menu bar visible while coding and let it disappear during movies. BarPi
 
 <img src="Brand.png" width="452" alt="BarPin and the pin symbol on light and dark menu bars">
 
-Click outside the panel, click the pin again or press Esc to dismiss it. Right-click the pin to quit. Rules persist when BarPin quits.
+The panel fades in and out at its final size. Click outside, click the pin again or press Esc to dismiss it. Click the pin during dismissal to reverse the fade. With Reduce Motion enabled in macOS, the panel opens and closes immediately.
+
+Right-click the pin to quit. Rules persist when BarPin quits.
 
 The panel shows up to six apps at once. Scroll to see more, search by name or bundle ID and use ⌘R to refresh. Closing the panel clears the search.
 

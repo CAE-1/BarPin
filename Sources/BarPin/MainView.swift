@@ -219,7 +219,7 @@ struct MainView: View {
             Text(tr("系统默认", "System default")).foregroundStyle(.secondary)
             Text(model.global.label).fontWeight(.semibold)
             Spacer()
-            Button { model.refresh() } label: {
+            Button { model.refresh(reloadIcons: true) } label: {
                 Image(systemName: "arrow.clockwise").frame(width: 27, height: 27).contentShape(Circle())
             }.buttonStyle(.plain).barGlass().help(tr("刷新", "Refresh") + "  ⌘R").keyboardShortcut("r")
                 .accessibilityLabel(tr("刷新", "Refresh"))
