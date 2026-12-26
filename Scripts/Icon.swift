@@ -19,9 +19,9 @@ private func shadow(_ radius: CGFloat, _ offset: CGFloat, _ opacity: CGFloat) {
 }
 
 // A continuously curving edge leaves room for the system's icon shadow.
-private func tile(inset: CGFloat) -> NSBezierPath {
+private func tile() -> NSBezierPath {
     let shape = NSBezierPath()
-    let radius = 412 - inset
+    let radius: CGFloat = 412
     let k: CGFloat = 4.6
     func coordinate(_ v: CGFloat) -> CGFloat {
         512 + radius * (v < 0 ? -1 : 1) * pow(abs(v), 2 / k)
@@ -36,7 +36,7 @@ private func tile(inset: CGFloat) -> NSBezierPath {
 }
 
 private func glass(_ scale: CGFloat) {
-    let face = tile(inset: 0)
+    let face = tile()
     layer {
         shadow(21 * scale, -15 * scale, 0.3)
         gray(0.06).setFill()
@@ -55,32 +55,18 @@ private func glass(_ scale: CGFloat) {
         sheen.close()
         NSGradient(colors: [gray(1, 0.03), gray(1, 0.18), gray(1, 0.035), gray(1, 0.24)])!
             .draw(in: sheen, angle: 48)
-        if scale >= 0.0625 {
-            // Only the large artwork needs a refracted edge.
-            for i in 0..<15 {
-                let edge = tile(inset: CGFloat(i) * 1.8)
-                edge.lineWidth = 2.1
-                gray(1, 0.13 * pow(1 - CGFloat(i) / 15, 3)).setStroke()
-                edge.stroke()
-            }
-            let ring = tile(inset: 4)
-            let rim = NSBezierPath()
-            rim.append(face)
-            rim.append(ring)
-            rim.windingRule = .evenOdd
-            NSGradient(colors: [gray(1, 0.8), gray(1, 0.12), gray(1, 0.74), gray(1, 0.09), gray(1, 0.9)])!
-                .draw(in: rim, angle: 33)
-        }
     }
 }
 
 private func render(_ size: Int) throws -> Data {
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
+    // Downsample the silhouette and the pin together to preserve the transparent edge.
+    let pixels = max(256, size * 2)
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     layer {
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        let scale = CGFloat(size) / 1024
+        let scale = CGFloat(pixels) / 1024
         NSGraphicsContext.current!.cgContext.scaleBy(x: scale, y: scale)
         glass(scale)
 
@@ -106,7 +92,16 @@ private func render(_ size: Int) throws -> Data {
             }
         }
     }
-    return rep.representation(using: .png, properties: [:])!
+    let output = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    layer {
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: output)
+        let context = NSGraphicsContext.current!.cgContext
+        context.interpolationQuality = .high
+        context.draw(rep.cgImage!, in: CGRect(x: 0, y: 0, width: size, height: size))
+    }
+    return output.representation(using: .png, properties: [:])!
 }
 
 @main

@@ -2,10 +2,11 @@ import SwiftUI
 import AppKit
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var item: NSStatusItem!
+    private let popover = NSPopover()
     private lazy var model = Model()
-    private var window: NSWindow!
+    private var choosing = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let url = Bundle.main.url(forResource: "BarPin", withExtension: "icns"),
@@ -21,40 +22,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
 
-        let controller = NSHostingController(rootView: MainView(model: model))
-        window = NSWindow(contentViewController: controller)
-        window.title = "BarPin"
-        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.isReleasedWhenClosed = false
-        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        window.setContentSize(NSSize(width: 680, height: 528))
-        window.center()
-        window.setFrameAutosaveName("BarPin.Main")
-        window.delegate = self
+        let controller = NSHostingController(rootView: MainView(
+            model: model,
+            choose: { [weak self] in self?.chooseApps() },
+            dismiss: { [weak self] in self?.popover.performClose(nil) }
+        ))
+        controller.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = controller
+        popover.behavior = .transient
+        popover.delegate = self
+
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didLaunchApplicationNotification] {
             center.addObserver(self, selector: #selector(update), name: name, object: nil)
         }
-        show()
+        center.addObserver(self, selector: #selector(changedSpace),
+                           name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
     }
 
     @objc private func update() {
-        if window?.isVisible == true { model.refresh() }
+        if popover.isShown { model.refresh() }
     }
 
-    func windowDidBecomeKey(_ notification: Notification) { model.refresh() }
+    @objc private func changedSpace() {
+        if popover.isShown && !choosing { popover.performClose(nil) }
+    }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if window != nil { show() }
+        if item != nil && !choosing { show() }
         return true
     }
 
     @objc private func toggle() {
+        guard !choosing else { return }
         if NSApp.currentEvent?.type == .rightMouseUp {
+            popover.close()
             let menu = NSMenu()
             menu.addItem(withTitle: tr("打开 BarPin", "Open BarPin"), action: #selector(show), keyEquivalent: "").target = self
             menu.addItem(.separator())
@@ -62,13 +64,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             item.menu = menu
             item.button?.performClick(nil)
             item.menu = nil
-        } else if window.isKeyWindow { window.orderOut(nil) }
-        else { show() }
+        } else if popover.isShown {
+            popover.close()
+        } else {
+            show()
+        }
     }
 
     @objc private func show() {
+        guard let button = item.button, let anchor = button.window,
+              !anchor.frame.isEmpty, !button.visibleRect.isEmpty else { return }
+        model.refresh()
+        if !popover.isShown {
+            popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let below: NSRectEdge = button.isFlipped ? .maxY : .minY
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: below)
+        }
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    private func chooseApps() {
+        guard !choosing else { return }
+        choosing = true
         NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        model.choose()
+        choosing = false
+        if !popover.isShown { show() }
+    }
+
+    func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        // A click on the anchor is handled once on mouse-up by toggle().
+        if let event = NSApp.currentEvent, let button = item.button,
+           event.window === button.window, event.type == .leftMouseDown || event.type == .rightMouseDown {
+            return false
+        }
+        return !choosing
+    }
+
+    func popoverDidShow(_ notification: Notification) {
+        item.button?.highlight(true)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        item.button?.highlight(false)
+        model.search = ""
+        model.targeted = false
     }
 }
 

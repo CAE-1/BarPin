@@ -42,31 +42,31 @@ struct WindowLight: View {
             LinearGradient(colors: dark ? [Color(white: 0.09), Color(white: 0.035), Color(white: 0.15)] :
                             [Color(white: 0.995), Color(white: 0.82), Color(white: 0.955)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-                .opacity(opaque ? 1 : 0.82)
+                .opacity(opaque ? 1 : 0.72)
             if !opaque && displayContrast != .increased {
                 Canvas { context, size in
                     let w = size.width
                     let origin = CGPoint(x: w * 0.75, y: -40)
                     context.fill(Path(CGRect(origin: .zero, size: size)),
                                  with: .radialGradient(Gradient(colors: [.white.opacity(dark ? 0.35 : 0.95), .clear]),
-                                                       center: origin, startRadius: 0, endRadius: 290))
-                    for (index, offset) in [CGFloat(-24), 0, 37].enumerated() {
-                        let begin = CGPoint(x: -10, y: 177 + offset)
+                                                       center: origin, startRadius: 0, endRadius: 188))
+                    for (index, offset) in [CGFloat(-17), 0, 23].enumerated() {
+                        let begin = CGPoint(x: -10, y: 123 + offset)
                         var edge = Path()
                         edge.move(to: begin)
-                        edge.addCurve(to: CGPoint(x: w + 20, y: -106 + offset * 2),
-                                      control1: CGPoint(x: w * 0.52, y: 15 + offset),
-                                      control2: CGPoint(x: w * 0.62, y: 220 + offset))
+                        edge.addCurve(to: CGPoint(x: w + 20, y: -58 + offset * 2),
+                                      control1: CGPoint(x: w * 0.52, y: 27 + offset),
+                                      control2: CGPoint(x: w * 0.62, y: 145 + offset))
                         var pane = edge
                         pane.addLine(to: CGPoint(x: w + 20, y: size.height))
                         pane.addLine(to: CGPoint(x: -10, y: size.height))
                         pane.closeSubpath()
-                        let shade = Color.black.opacity(dark ? 0.54 : 0.16)
+                        let shade = Color.black.opacity(dark ? 0.49 : 0.14)
                         let highlight = Color.white.opacity(dark ? 0.22 : 0.94)
                         let colors = index == 1 ? [highlight, shade, .clear] : [shade, highlight, .clear]
                         context.fill(pane, with: .linearGradient(Gradient(colors: colors),
                                      startPoint: CGPoint(x: w * 0.63, y: 33 + offset),
-                                     endPoint: CGPoint(x: w * 0.74, y: 205 + offset)))
+                                     endPoint: CGPoint(x: w * 0.74, y: 139 + offset)))
                         context.stroke(edge, with: .linearGradient(
                             Gradient(colors: [.clear, .white.opacity(index == 1 ? 0.97 : 0.53), .clear]),
                             startPoint: CGPoint(x: w * 0.26, y: 0), endPoint: CGPoint(x: w, y: 0)),

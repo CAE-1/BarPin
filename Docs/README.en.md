@@ -6,20 +6,23 @@ Keep the menu bar visible while coding and let it disappear during movies. BarPi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="en-dark.png">
-  <img src="en.png" width="680" alt="Sample rules showing the menu bar in two editors, hiding it in a player and using the system default in a browser.">
+  <img src="en.png" width="416" alt="Sample rules showing the menu bar in two editors, hiding it in a player and using the system default in a browser.">
 </picture>
 
-*The static preview uses fictional apps. Glass reflections vary in the live window. Your list starts empty.*
+*The static preview uses fictional apps. Glass reflections vary in the live panel. Your list starts empty.*
 
 ## Quick start
 
-1. Drag one or more app bundles into the window, choose **Add apps** (⌘O) or pick a running app. Adding an app preserves its existing preference.
-2. Choose **Show**, **Auto-hide** or **System**. System deletes the per-app override.
-3. Save your work, quit the changed app with ⌘Q and reopen it in native full screen.
+1. Launch BarPin, then click the pin in the menu bar to open the panel below it.
+2. Choose **Add apps** (⌘O), pick a running app or drop app bundles into the panel. Adding an app preserves its existing preference.
+3. Choose **Show**, **Auto-hide** or **System**. System deletes the per-app override.
+4. Save your work, quit the changed app with ⌘Q and reopen it in native full screen.
 
 <img src="Brand.png" width="452" alt="BarPin and the pin symbol on light and dark menu bars">
 
-Click the pin in the menu bar to reopen BarPin or right-click it to quit. Rules persist when BarPin quits. Search by name or bundle ID and use ⌘R to refresh.
+Click outside the panel, click the pin again or press Esc to dismiss it. Right-click the pin to quit. Rules persist when BarPin quits.
+
+The panel shows up to six apps at once. Scroll to see more, search by name or bundle ID and use ⌘R to refresh. Closing the panel clears the search.
 
 Press ⌘F to focus search. The monochrome design follows system appearance. Builds using the macOS 26 SDK or later use native Liquid Glass for search and tools on macOS 26 and later. Earlier systems use standard materials.
 

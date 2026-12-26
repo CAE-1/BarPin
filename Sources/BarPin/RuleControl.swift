@@ -17,9 +17,10 @@ struct RuleControl: View {
                 Button {
                     if !current { select(rule) }
                 } label: {
-                    Text(rule.label).font(.system(size: 12, weight: current ? .semibold : .medium))
+                    Text(rule.label).font(.system(size: 11, weight: current ? .semibold : .medium))
                         .foregroundStyle(current ? (scheme == .dark ? Color.black : .white) : Color.primary)
-                        .frame(maxWidth: .infinity).frame(height: 29).contentShape(Capsule())
+                        .lineLimit(1).minimumScaleFactor(0.87).padding(.horizontal, 5)
+                        .frame(maxWidth: .infinity).frame(height: 24).contentShape(Capsule())
                 }
                 .buttonStyle(SpringButton())
                 .accessibilityLabel(app + " " + rule.label)
@@ -35,10 +36,10 @@ struct RuleControl: View {
                     .allowsHitTesting(false)
             }
         }
-        .padding(3)
+        .padding(2)
         .background(.primary.opacity(scheme == .dark ? 0.115 : 0.068), in: Capsule())
         .overlay(Capsule().strokeBorder(.primary.opacity(displayContrast == .increased ? 0.48 : 0.065)))
-        .frame(width: 264)
+        .frame(width: 176)
         .accessibilityElement(children: .contain)
     }
 }

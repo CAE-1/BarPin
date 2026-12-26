@@ -11,6 +11,7 @@ cp "$bin/BarPin" "$app/Contents/MacOS/"
 strip -S "$app/Contents/MacOS/BarPin"
 swiftc -parse-as-library Sources/BarPin/BarPinMark.swift Scripts/Icon.swift -o .build/RenderIcon
 .build/RenderIcon .build/BarPin.iconset
+cp .build/BarPin.iconset/icon_128x128.png "$app/Contents/Resources/PanelIcon.png"
 iconutil -c icns .build/BarPin.iconset -o "$app/Contents/Resources/BarPin.icns"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
