@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Docs/zh-dark.png">
-  <img src="Docs/zh.png" width="416" alt="BarPin 示例。编辑器和笔记应用常显菜单栏，播放器自动隐藏，浏览器跟随系统。">
+  <img src="Docs/zh.png" width="432" alt="BarPin 示例。编辑器和笔记应用常显菜单栏，播放器自动隐藏，浏览器跟随系统。">
 </picture>
 
 *静态预览使用虚构应用，玻璃折射效果以实际面板为准。首次启动时列表为空。*

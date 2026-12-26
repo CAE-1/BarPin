@@ -32,7 +32,7 @@ struct MainView: View {
                 footer
             }
         }
-        .frame(width: 416)
+        .frame(width: 432)
         .background(WindowLight())
         .tint(dark ? .white : .black)
         .onExitCommand(perform: dismiss)

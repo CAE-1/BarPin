@@ -6,7 +6,7 @@ Keep the menu bar visible while coding and let it disappear during movies. BarPi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="en-dark.png">
-  <img src="en.png" width="416" alt="Sample rules showing the menu bar in two editors, hiding it in a player and using the system default in a browser.">
+  <img src="en.png" width="432" alt="Sample rules showing the menu bar in two editors, hiding it in a player and using the system default in a browser.">
 </picture>
 
 *The static preview uses fictional apps. Glass reflections vary in the live panel. Your list starts empty.*
