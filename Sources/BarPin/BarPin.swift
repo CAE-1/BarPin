@@ -8,6 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var window: NSWindow!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let url = Bundle.main.url(forResource: "BarPin", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApp.applicationIconImage = icon
+        }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
             button.image = NSImage(systemSymbolName: "menubar.rectangle", accessibilityDescription: "BarPin")
@@ -20,13 +24,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let controller = NSHostingController(rootView: MainView(model: model))
         window = NSWindow(contentViewController: controller)
         window.title = "BarPin"
-        window.styleMask = [.titled, .closable, .resizable]
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isOpaque = false
+        window.backgroundColor = .clear
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        window.setContentSize(NSSize(width: 640, height: 462))
+        window.setContentSize(NSSize(width: 680, height: 528))
         window.center()
-        window.setFrameAutosaveName("BarPin")
+        window.setFrameAutosaveName("BarPin.Main")
         window.delegate = self
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didLaunchApplicationNotification] {

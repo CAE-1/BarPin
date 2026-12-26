@@ -4,9 +4,12 @@
 
 Keep the menu bar visible while coding and let it disappear during movies. BarPin sets full-screen menu bar preferences per app and leaves the system default alone.
 
-<img src="en.png" width="640" alt="Sample rules showing the menu bar in two editors, hiding it in a player and using the system default in a browser.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="en-dark.png">
+  <img src="en.png" width="680" alt="Sample rules showing the menu bar in two editors, hiding it in a player and using the system default in a browser.">
+</picture>
 
-*The preview uses fictional apps. Your list starts empty.*
+*The static preview uses fictional apps. Glass reflections vary in the live window. Your list starts empty.*
 
 ## Quick start
 
@@ -15,6 +18,8 @@ Keep the menu bar visible while coding and let it disappear during movies. BarPi
 3. Save your work, quit the changed app with ⌘Q and reopen it in native full screen.
 
 Click the rectangle in the menu bar to reopen BarPin or right-click it to quit. Rules persist when BarPin quits. Search by name or bundle ID and use ⌘R to refresh.
+
+Press ⌘F to focus search. The monochrome design follows system appearance. Builds using the macOS 26 SDK or later use native Liquid Glass for search and tools on macOS 26 and later. Earlier systems use standard materials.
 
 ## Build
 

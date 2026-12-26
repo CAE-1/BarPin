@@ -1,40 +1,50 @@
 import SwiftUI
 import BarPinCore
-import UniformTypeIdentifiers
-
-private let barAccent = Color(red: 0.04, green: 0.48, blue: 0.48)
 
 struct MainView: View {
     @ObservedObject var model: Model
-    @Environment(\.colorScheme) var scheme
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var displayContrast
+    @FocusState private var searching: Bool
+
+    private var dark: Bool { scheme == .dark }
 
     var body: some View {
         VStack(spacing: 0) {
             header
             toolbar
-            if model.filtered.isEmpty {
+            let entries = model.filtered
+            if entries.isEmpty {
                 placeholder
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(model.filtered) { app in
+                        ForEach(entries) { app in
                             appRow(app)
-                            if app.id != model.filtered.last?.id { Divider().padding(.leading, 68) }
+                            if app.id != entries.last?.id { Divider().padding(.leading, 75).padding(.trailing, 18) }
                         }
                     }
-                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.primary.opacity(0.08)))
-                    .padding(.horizontal, 22)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        let color = Color(white: dark ? 0.12 : 1)
+                        shape.fill(color.opacity(opaque || displayContrast == .increased ? 1 : 0.86))
+                            .overlay(shape.strokeBorder(.white.opacity(dark ? 0.18 : 0.95), lineWidth: 1))
+                            .shadow(color: .black.opacity(dark ? 0.20 : 0.065), radius: 5, y: 1)
+                    }
+                    .padding(.horizontal, 22).padding(.vertical, 6)
                 }
             }
             footer
         }
-        .frame(minWidth: 584, idealWidth: 640, minHeight: 400, idealHeight: 462)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(minWidth: 610, idealWidth: 680, minHeight: 400, idealHeight: 528)
+        .ignoresSafeArea()
+        .background(WindowLight())
+        .tint(dark ? .white : .black)
         .overlay {
             if model.targeted {
-                RoundedRectangle(cornerRadius: 18).fill(barAccent.opacity(0.1))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(barAccent, lineWidth: 3)).padding(6)
+                RoundedRectangle(cornerRadius: 22).fill(.primary.opacity(0.08))
+                    .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.primary, lineWidth: 2)).padding(6)
                     .allowsHitTesting(false)
             }
         }
@@ -58,52 +68,69 @@ struct MainView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 11) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 60, height: 60)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(tr("全屏菜单栏", "Full-screen menu bar")).font(.system(size: 22, weight: .bold))
-                HStack(spacing: 5) {
-                    Image(systemName: "menubar.rectangle")
-                    Text(tr("系统默认", "System default"))
-                    Text(model.global.label).fontWeight(.semibold)
-                }.foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("BarPin").font(.system(size: 27, weight: .bold, design: .rounded))
+                Text(tr("全屏菜单栏", "Full-screen menu bar"))
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
             }
             Spacer()
             Button(action: model.choose) {
-                Label(tr("添加应用", "Add apps"), systemImage: "plus")
-                    .font(.system(size: 13, weight: .semibold)).padding(.horizontal, 7).padding(.vertical, 3)
-            }.buttonStyle(.borderedProminent).tint(barAccent).controlSize(.large).keyboardShortcut("o")
-        }.padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 18)
+                HStack(spacing: 6) {
+                    Image(systemName: "plus").font(.system(size: 14, weight: .semibold))
+                    Text(tr("添加应用", "Add apps")).font(.system(size: 13, weight: .semibold))
+                }
+                .padding(.horizontal, 20).frame(height: 38)
+                .foregroundStyle(dark ? .black : .white)
+                .background(InkCapsule()).contentShape(Capsule())
+            }
+            .buttonStyle(SpringButton()).keyboardShortcut("o").help(tr("添加应用", "Add apps") + "  ⌘O")
+        }.padding(.leading, 20).padding(.trailing, 24).padding(.top, 33).padding(.bottom, 18)
     }
 
     private var toolbar: some View {
         HStack(spacing: 12) {
-            HStack(spacing: 7) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(tr("搜索应用或标识符", "Search apps or bundle IDs"), text: $model.search)
-                    .textFieldStyle(.plain)
+            HStack(spacing: 9) {
+                Button { searching = true } label: {
+                    Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .medium))
+                }.buttonStyle(.plain).keyboardShortcut("f").accessibilityLabel(tr("搜索", "Search"))
+                TextField("", text: $model.search,
+                          prompt: Text(tr("搜索应用或标识符", "Search apps or bundle IDs")).foregroundColor(.primary.opacity(0.63)))
+                    .accessibilityLabel(tr("搜索应用或标识符", "Search apps or bundle IDs"))
+                    .textFieldStyle(.plain).focused($searching)
                 if !model.search.isEmpty {
                     Button { model.search = "" } label: { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(tr("清除", "Clear"))
+                } else {
+                    Text("⌘F").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, 11).frame(height: 32)
-            .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 9))
+            .padding(.horizontal, 15).frame(height: 37)
+            .barGlass(interactive: false)
             Menu {
                 if model.running.isEmpty { Text(tr("暂无可添加的应用", "No other running apps")) }
                 ForEach(model.running, id: \.self) { url in
                     Button(url.deletingPathExtension().lastPathComponent) { model.add([url]) }
                 }
             } label: {
-                Label(tr("添加运行中的应用", "Add running app"), systemImage: "square.stack.3d.up")
-            }.fixedSize().controlSize(.large)
-        }.padding(.horizontal, 22).padding(.bottom, 12)
+                HStack(spacing: 7) {
+                    Image(systemName: "square.stack.3d.up")
+                    Text(tr("运行中的应用", "Running apps"))
+                }.font(.system(size: 13, weight: .medium))
+                    .contentShape(Capsule())
+            }.menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+                .padding(.horizontal, 12).frame(height: 37).contentShape(Capsule()).barGlass()
+            .help(tr("从正在运行的应用中添加", "Add a running app"))
+        }.padding(.horizontal, 23).padding(.bottom, 10)
     }
 
     private var placeholder: some View {
         VStack(spacing: 10) {
             Image(systemName: model.entries.isEmpty ? "plus.app" : "magnifyingglass")
-                .font(.system(size: 36, weight: .light)).foregroundStyle(barAccent)
+                .font(.system(size: 36, weight: .light)).foregroundStyle(.primary)
             Text(model.entries.isEmpty ? tr("拖入应用，设置全屏规则", "Drop apps here to get started")
                  : tr("没有匹配的应用", "No matching apps")).font(.headline)
             if model.entries.isEmpty {
@@ -117,27 +144,29 @@ struct MainView: View {
     }
 
     private func appRow(_ app: Entry) -> some View {
-        HStack(spacing: 12) {
-            Image(nsImage: app.icon).resizable().aspectRatio(contentMode: .fit).frame(width: 40, height: 40)
+        HStack(spacing: 13) {
+            Image(nsImage: app.icon).resizable().aspectRatio(contentMode: .fit).frame(width: 44, height: 44)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(app.name).font(.system(size: 14, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                if app.url == nil {
-                    Text(tr("未找到应用", "App not found")).foregroundStyle(.secondary).font(.caption)
-                } else if app.pending {
-                    Label(tr("请退出并重新打开", "Quit and reopen app"), systemImage: "arrow.clockwise")
-                        .font(.caption).foregroundStyle(scheme == .dark ? Color.orange : Color.brown)
-                } else {
-                    Text(app.id.value).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                }
+                Group {
+                    if app.url == nil {
+                        Text(tr("未找到应用", "App not found"))
+                    } else if app.pending {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.clockwise").accessibilityHidden(true)
+                            Text(tr("退出并重开后生效", "Quit and reopen to apply"))
+                        }
+                    } else {
+                        Text(app.id.value)
+                    }
+                }.font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }.help(app.id.value)
             Spacer(minLength: 0)
             if let rule = app.rule {
-                Picker(app.name, selection: Binding(get: { rule }, set: { model.change(app, to: $0) })) {
-                    ForEach(Rule.allCases, id: \.self) { item in Text(item.label).tag(item) }
-                }.labelsHidden().pickerStyle(.segmented).frame(width: 258).tint(barAccent)
+                RuleControl(app: app.name, selection: rule) { model.change(app, to: $0) }
             } else {
                 Label(tr("无法读取偏好设置", "Cannot read preference"), systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
             }
             Menu {
                 if let url = app.url {
@@ -148,28 +177,35 @@ struct MainView: View {
                 Button(tr("从列表移除", "Remove from list")) {
                     if app.rule == .system { model.forget(app) } else { model.removing = app }
                 }
-            } label: { Image(systemName: "ellipsis.circle").font(.title3) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            } label: {
+                Image(systemName: "ellipsis").font(.system(size: 14, weight: .bold))
+                    .frame(width: 25, height: 30).contentShape(Rectangle())
+            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .accessibilityLabel(tr("更多选项", "More options") + " " + app.name)
-        }.padding(.horizontal, 16).frame(height: 66).contentShape(Rectangle())
+        }.padding(.horizontal, 18).frame(height: 74)
     }
 
     private var footer: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "info.circle")
-            Text(tr("更改后请重开对应应用。退出 BarPin 后规则仍会保留。",
-                    "Reopen changed apps. Rules persist after quitting BarPin."))
-                .font(.system(size: 12))
+        HStack(spacing: 9) {
+            Image(systemName: "menubar.rectangle").font(.system(size: 15))
+            Text(tr("系统默认", "System default"))
+            Text(model.global.label).fontWeight(.semibold)
             Spacer()
-            Button { model.refresh() } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.plain).help(tr("刷新", "Refresh")).keyboardShortcut("r")
+            Button { model.refresh() } label: {
+                Image(systemName: "arrow.clockwise").frame(width: 32, height: 32).contentShape(Circle())
+            }.buttonStyle(.plain).barGlass().help(tr("刷新", "Refresh") + "  ⌘R").keyboardShortcut("r")
+                .accessibilityLabel(tr("刷新", "Refresh"))
             Menu {
-                Button(tr("关于 BarPin", "About BarPin")) { NSApp.orderFrontStandardAboutPanel(nil) }
+                Text(tr("退出 BarPin 后规则仍会保留", "Rules persist after quitting BarPin"))
                 Divider()
+                Button(tr("关于 BarPin", "About BarPin")) { NSApp.orderFrontStandardAboutPanel(nil) }
                 Button(tr("退出 BarPin", "Quit BarPin")) { NSApp.terminate(nil) }.keyboardShortcut("q")
-            } label: { Image(systemName: "gearshape").font(.system(size: 15)) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().padding(.leading, 8)
+            } label: {
+                Image(systemName: "gearshape").font(.system(size: 15)).frame(width: 32, height: 32)
+                    .contentShape(Circle())
+            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .frame(width: 32, height: 32).contentShape(Circle()).barGlass()
                 .accessibilityLabel(tr("设置", "Settings"))
-        }.foregroundStyle(.secondary).padding(.horizontal, 24).frame(height: 52)
+        }.font(.system(size: 12)).padding(.horizontal, 26).frame(height: 52).padding(.bottom, 6)
     }
 }

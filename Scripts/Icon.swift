@@ -19,15 +19,32 @@ func render(_ size: Int) throws -> Data {
     NSColor.black.setFill()
     tile.fill()
     NSGraphicsContext.restoreGraphicsState()
-    NSGradient(starting: NSColor(srgbRed: 0.03, green: 0.22, blue: 0.36, alpha: 1),
-               ending: NSColor(srgbRed: 0.11, green: 0.80, blue: 0.70, alpha: 1))!.draw(in: tile, angle: 65)
-    NSColor.white.withAlphaComponent(0.25).setStroke()
-    tile.lineWidth = 5
+    func gray(_ white: CGFloat) -> NSColor { NSColor(white: white, alpha: 1) }
+    NSGradient(colors: [gray(0.23), gray(0.025), gray(0.07), gray(0.37)])!.draw(in: tile, angle: 66)
+    NSGraphicsContext.saveGraphicsState()
+    tile.addClip()
+    let reflection = NSBezierPath()
+    reflection.move(to: NSPoint(x: 50, y: 440))
+    reflection.curve(to: NSPoint(x: 974, y: 812),
+                     controlPoint1: NSPoint(x: 430, y: 650), controlPoint2: NSPoint(x: 745, y: 430))
+    reflection.line(to: NSPoint(x: 974, y: 980))
+    reflection.line(to: NSPoint(x: 50, y: 980))
+    reflection.close()
+    NSGradient(starting: NSColor.white.withAlphaComponent(0.23),
+               ending: NSColor.white.withAlphaComponent(0.0))!.draw(in: reflection, angle: 110)
+    NSGraphicsContext.restoreGraphicsState()
+    NSColor.white.withAlphaComponent(0.45).setStroke()
+    tile.lineWidth = 7
     tile.stroke()
+    let inset = NSBezierPath(roundedRect: NSRect(x: 111, y: 111, width: 802, height: 802),
+                             xRadius: 179, yRadius: 179)
+    NSColor.white.withAlphaComponent(0.18).setStroke()
+    inset.lineWidth = 4
+    inset.stroke()
     NSColor.white.setFill()
     NSBezierPath(roundedRect: NSRect(x: 208, y: 675, width: 608, height: 96),
                  xRadius: 48, yRadius: 48).fill()
-    NSColor(srgbRed: 0.02, green: 0.46, blue: 0.47, alpha: 1).setFill()
+    gray(0.13).setFill()
     for x in [648, 718] {
         NSBezierPath(ovalIn: NSRect(x: x, y: 699, width: 48, height: 48)).fill()
     }
@@ -44,7 +61,7 @@ func render(_ size: Int) throws -> Data {
     pin.lineWidth = 18
     NSColor.white.setStroke()
     pin.stroke()
-    pin.fill()
+    NSGradient(colors: [gray(0.78), gray(1), gray(0.91), gray(1)])!.draw(in: pin, angle: 62)
     return rep.representation(using: .png, properties: [:])!
 }
 
